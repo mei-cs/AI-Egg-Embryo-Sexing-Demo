@@ -1,0 +1,19 @@
+# 运行时数据（首次启动自动生成，含用户数据库与签名密钥，禁止提交）
+data/
+
+# Python
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+
+# 训练数据集（体积大，另行存放）
+data/raw/
+*.zip
+*.tar.gz
+
+# 系统与编辑器
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

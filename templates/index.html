@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>鸡蛋胚胎性别识别系统 | Egg Embryo Sexing System</title>
+<link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+
+<!-- ======== 顶部导航 ======== -->
+<header class="topbar">
+  <div class="logo">🥚 鸡蛋胚胎性别识别系统</div>
+  <nav>
+    <a href="#" class="nav-link active" data-page="identify">在线识别</a>
+    <a href="#" class="nav-link" data-page="history">历史记录</a>
+    <a href="/tech" class="nav-link">技术介绍</a>
+  </nav>
+  <div class="user-box">
+    <span id="user-name" class="hidden"></span>
+    <button id="btn-logout" class="btn btn-ghost hidden">退出</button>
+  </div>
+</header>
+
+<!-- ======== 主区：在线识别 ======== -->
+<main>
+<section id="page-identify" class="page">
+  <div class="hero">
+    <h1>给鸡蛋做一次"B超"</h1>
+    <p>基于近红外照光图像 + 计算机视觉 + 支持向量机（SVM）的无损胚胎性别识别<br>
+    上传孵化第4天左右的鸡蛋照光图片，系统自动分析血管网络特征并判定公胚 / 母胚</p>
+  </div>
+
+  <div class="card upload-card">
+    <div id="drop-zone" class="drop-zone">
+      <div class="dz-icon">📤</div>
+      <div class="dz-text">点击选择 或 拖拽鸡蛋图片到这里</div>
+      <div class="dz-sub">支持 JPG / PNG / BMP —— 照光(验蛋)图像或普通蛋体照片均可</div>
+      <input type="file" id="file-input" accept="image/*" hidden>
+    </div>
+    <div class="mode-row">
+      <span>图像类型：</span>
+      <label><input type="radio" name="img-mode" value="auto" checked> 自动判别（推荐）</label>
+      <label><input type="radio" name="img-mode" value="candling"> 照光透光图 → 血管模型</label>
+      <label><input type="radio" name="img-mode" value="morphology"> 普通蛋体照片 → 形态模型</label>
+    </div>
+    <div class="samples">
+      <span>没有图片？试试内置示例（点击即测）：</span>
+      <div id="sample-list" class="sample-list"></div>
+    </div>
+  </div>
+
+  <div id="loading" class="loading hidden">
+    <div class="spinner"></div>
+    <div id="loading-msg">正在预处理图像（灰度化 → 高斯滤波 → CLAHE 增强）…</div>
+  </div>
+
+  <div id="error-box" class="error-box hidden"></div>
+
+  <!-- 识别结果 -->
+  <div id="result" class="hidden">
+    <div class="card result-card">
+      <div class="result-head">
+        <div id="sex-badge" class="sex-badge">?</div>
+        <div class="result-meta">
+          <div id="sex-title" class="sex-title">识别结果</div>
+          <div id="model-used" class="model-tag">--</div>
+          <div class="conf-row">
+            <span>模型置信度</span>
+            <div class="conf-bar"><div id="conf-fill" class="conf-fill"></div></div>
+            <b id="conf-text">--%</b>
+          </div>
+          <div class="conf-row" title="该数字为模型训练时的交叉验证成绩，是模型整体指标，不随上传的图片变化；随图片变化的只有上面的「模型置信度」">
+            <span>模型自检成绩（固定值）</span>
+            <div class="conf-bar"><div id="acc-fill" class="acc-fill"></div></div>
+            <b id="acc-text">--%</b>
+          </div>
+          <div id="result-explain" class="explain-box"></div>
+          <div class="demo-notice">⚠️ 演示原型声明：本系统的模型基于模拟数据训练，识别结果仅供功能演示参考，不可用于实际孵化决策。</div>
+        </div>
+      </div>
+      <div class="img-grid">
+        <figure><img id="img-original" alt="原图"><figcaption>① 原始照光图</figcaption></figure>
+        <figure><img id="img-overlay" alt="血管叠加"><figcaption>② 血管网络分割叠加</figcaption></figure>
+      </div>
+    </div>
+
+    <div class="card feat-card">
+      <h3>📊 特征明细（三层特征体系）</h3>
+      <div class="feat-groups">
+        <div class="feat-group">
+          <h4>蛋体形态特征 <small>(MDPI Animals 2025)</small></h4>
+          <table id="feat-morph"><tbody></tbody></table>
+        </div>
+        <div class="feat-group">
+          <h4>血管网络特征 <small>(CSDN 2025 参考实现)</small></h4>
+          <table id="feat-vessel"><tbody></tbody></table>
+        </div>
+        <div class="feat-group">
+          <h4>血线纹理特征 <small>(农业工程学报 2018)</small></h4>
+          <table id="feat-texture"><tbody></tbody></table>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======== 历史记录 ======== -->
+<section id="page-history" class="page hidden">
+  <div class="card">
+    <div class="history-head">
+      <h2>🗂️ 历史识别记录</h2>
+      <span id="history-count" class="muted"></span>
+    </div>
+    <div id="history-list" class="history-list"></div>
+  </div>
+</section>
+
+<!-- ======== 技术介绍(简版入口，完整页在 /tech) ======== -->
+<section id="page-tech" class="page hidden">
+  <div class="card">
+    <h2>🔬 技术实现介绍</h2>
+    <p>完整的技术实现文档（原理 → 数据 → 代码 → 模型 → 准确率）请访问
+      <a href="/tech" class="btn btn-primary" style="display:inline-block">技术介绍页面 →</a></p>
+  </div>
+</section>
+</main>
+
+<footer>鸡蛋胚胎性别识别系统 · 计算机视觉 × 机器学习课程/竞赛演示项目 · 数据与方法基于公开文献</footer>
+
+<!-- ======== 登录/注册弹窗 ======== -->
+<div id="auth-mask" class="auth-mask">
+  <div class="auth-modal">
+    <div class="auth-tabs">
+      <button id="tab-login" class="auth-tab active">登 录</button>
+      <button id="tab-register" class="auth-tab">注 册</button>
+    </div>
+    <div class="auth-body">
+      <div class="auth-title">欢迎使用鸡蛋胚胎性别识别系统</div>
+      <div class="field"><label>用户名</label><input id="auth-username" maxlength="20" placeholder="2~20个字符"></div>
+      <div class="field"><label>密码</label><input id="auth-password" type="password" placeholder="至少6位"></div>
+      <div id="auth-error" class="auth-error hidden"></div>
+      <button id="auth-submit" class="btn btn-primary btn-block">登 录</button>
+      <div class="auth-hint">演示账号：<b>demo</b> / 密码 <b>123456</b>（供评委快速体验）</div>
+    </div>
+  </div>
+</div>
+
+<!-- 历史详情弹窗 -->
+<div id="detail-mask" class="auth-mask hidden">
+  <div class="detail-modal">
+    <button id="detail-close" class="detail-close">✕</button>
+    <div id="detail-body"></div>
+  </div>
+</div>
+
+<script src="/static/js/app.js?v=20260913d"></script>
+</body>
+</html>

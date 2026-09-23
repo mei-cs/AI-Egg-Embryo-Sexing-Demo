@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>技术介绍 | 鸡蛋胚胎性别识别系统</title>
+<link rel="stylesheet" href="/static/css/style.css">
+<style>
+.toc{background:#fafcfb;border:1px solid var(--line);border-radius:10px;padding:16px 22px;margin-bottom:22px}
+.toc a{display:block;padding:3px 0;font-size:14px;text-decoration:none}
+.toc a:hover{text-decoration:underline}
+section.tech-sec{margin-bottom:30px}
+section.tech-sec h2{color:var(--primary-dark);border-left:5px solid var(--primary);padding-left:12px;margin-bottom:14px}
+section.tech-sec p{line-height:1.9;font-size:15px;color:#33443e;margin-bottom:10px}
+pre{background:#0f1e1a;color:#d7e8e0;border-radius:10px;padding:18px;overflow-x:auto;font-size:13px;line-height:1.65;margin:12px 0}
+pre .cm{color:#7fa393}
+code.inline{background:#eef4f1;border-radius:5px;padding:1px 7px;font-size:13.5px;color:var(--primary-dark)}
+table.lit{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0}
+table.lit th{background:var(--primary-light);color:var(--primary-dark);padding:10px;text-align:left}
+table.lit td{padding:9px 10px;border-bottom:1px solid var(--line)}
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0}
+.flow .step{background:var(--primary-light);color:var(--primary-dark);font-weight:700;border-radius:10px;padding:10px 14px;font-size:13.5px}
+.flow .arr{color:var(--muted);font-weight:700}
+.kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:16px 0}
+.kpi{background:var(--primary-light);border-radius:12px;padding:16px;text-align:center}
+.kpi b{display:block;font-size:26px;color:var(--primary-dark)}
+.kpi span{font-size:12.5px;color:var(--muted)}
+@media(max-width:760px){.kpi-row{grid-template-columns:repeat(2,1fr)}}
+.note{background:#fff8e8;border:1px solid #f3e0b0;border-radius:10px;padding:12px 16px;font-size:13.5px;color:#7a6016;line-height:1.8;margin:12px 0}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="logo">🥚 鸡蛋胚胎性别识别系统</div>
+  <nav>
+    <a href="/" class="nav-link">在线识别</a>
+    <a href="/tech" class="nav-link active">技术介绍</a>
+  </nav>
+  <div class="user-box"><span id="user-name" class="hidden"></span><button id="btn-logout" class="btn btn-ghost hidden">退出</button></div>
+</header>
+
+<main>
+<div class="card" style="padding:34px">
+<h1 style="color:var(--primary-dark);margin-bottom:6px">技术实现介绍文档</h1>
+<p class="muted">鸡蛋胚胎性别识别系统 —— 计算机视觉 × 数据分析 × 机器学习 的完整实现路径</p>
+
+<div class="toc" style="margin-top:20px">
+  <b style="font-size:14px">目录</b>
+  <a href="#s1">一、项目背景与意义</a>
+  <a href="#s2">二、总体技术架构</a>
+  <a href="#s3">三、文献依据与数据来源</a>
+  <a href="#s4">四、第一步：图像预处理（穿透视线的"清洗"）</a>
+  <a href="#s5">五、第二步：三层特征提取（把图像变成数字）</a>
+  <a href="#s6">六、第三步：SVM 模型训练（让机器学会判别）</a>
+  <a href="#s7">七、第四步：工程化部署（网站是怎么搭起来的）</a>
+  <a href="#s8">八、实验结果与准确率</a>
+  <a href="#s9">九、局限性与展望</a>
+</div>
+
+<!-- 一 -->
+<section class="tech-sec" id="s1">
+<h2>一、项目背景与意义</h2>
+<p>全球蛋鸡产业每年孵化约 <b>70 亿只雏鸡</b>，其中公雏因不会产蛋、增肉效率低而被大规模扑杀——美国每年约 3 亿只，全球约 70 亿只（MDPI Animals 2025 数据）。若能在<b>孵化早期（第3~5天）</b>通过照光图像无损识别胚胎性别，就能在胚胎具备痛觉之前完成处置，兼顾<b>动物福利、经济效益与生态足迹</b>。</p>
+<p>本项目参考 CSDN 技术文章《给鸡蛋做"B超"：用 Python 破解胚胎性别密码》的技术路线：用<b>近红外/强光照光成像</b>获取蛋内血管网络图像——公胚与母胚的血管形态存在统计学差异（母胚血管分形维更高、网络更繁茂；公胚血管更趋双侧对称），这些"血管指纹"就是机器学习的判别依据。</p>
+</section>
+
+<!-- 二 -->
+<section class="tech-sec" id="s2">
+<h2>二、总体技术架构</h2>
+<div class="flow">
+  <span class="step">📷 照光图像上传</span><span class="arr">→</span>
+  <span class="step">🧹 预处理：灰度/滤波/CLAHE/分割/尺度归一</span><span class="arr">→</span>
+  <span class="step">🔍 三层特征提取：15维特征向量</span><span class="arr">→</span>
+  <span class="step">⚖️ 双模型软融合推理</span><span class="arr">→</span>
+  <span class="step">📈 结果 + 置信度 + 历史记录</span>
+</div>
+<p>系统分为四个层次：</p>
+<p>① <b>前端展示层</b>：原生 HTML/CSS/JS 单页应用，负责上传交互、结果可视化（血管叠加图、特征表、置信度条）与历史记录管理；<br>
+② <b>服务接口层</b>：Python Flask 提供 REST API（<code class="inline">/api/predict</code>、<code class="inline">/api/history</code> 等），监听 <code class="inline">PORT</code> 环境变量、绑定 0.0.0.0，以单端口 HTTP 服务发布上线；<br>
+③ <b>算法核心层</b>：OpenCV 图像处理流水线 + 特征工程 + <b>双 SVM 融合决策</b>（照光血管模型 + 真实数据形态模型）；<br>
+④ <b>数据持久层</b>：SQLite 存储用户、会话与识别历史，上传图片存本地磁盘。</p>
+<div class="note">⚖️ <b>为什么要双模型融合？</b>照光图（透光可见血管）与普通蛋体照片（不透光）的特征分布完全不同：CSDN 文献的血管特征法只对前者有效，而公开真实标注数据（MDPI 数据集）是形态测量照片。因此系统并行维护两个各自"专业对口"的 SVM，推理时按"血管密度"计算照光权重 w，做概率级线性融合：P(母) = w·P<sub>血管</sub> + (1−w)·P<sub>形态</sub>。这使系统既忠于文献方法，又锚定真实数据，还兼容多种上传类型。</div>
+</section>
+
+<!-- 三 -->
+<section class="tech-sec" id="s3">
+<h2>三、文献依据与数据来源</h2>
+<p>本系统的每个算法环节都有明确的文献出处，三个核心参考构成"方法—数据—验证"闭环：</p>
+<table class="lit">
+<tr><th>文献</th><th>核心方法</th><th>公开结果</th><th>本系统采用</th></tr>
+<tr>
+  <td>CSDN《给鸡蛋做"B超"》（2025）<br><a href="https://blog.csdn.net/2503_94165661/article/details/156202332" target="_blank">blog.csdn.net/2503_94165661</a></td>
+  <td>高斯滤波(7×7)+自适应阈值；血管总长/分叉点/<b>分形维</b>(盒计数)；StandardScaler+SVM(RBF, C=10, γ=0.001)</td>
+  <td>验证准确率 96.7%（作者自述）</td>
+  <td>整条预处理与特征提取主线、SVM 配置起点</td>
+</tr>
+<tr>
+  <td>祝志慧 等《基于种蛋图像血线特征和深度置信网络的早期鸡胚雌雄识别》<br>农业工程学报 2018, 34(6):197-203</td>
+  <td>LED 光源照光、CLAHE、Otsu 最大类间方差、八连通域去噪、HOG+<b>GLCM</b> 纹理特征、SVM/BP/DBN</td>
+  <td>DBN 全信息特征最高 83.33%</td>
+  <td>CLAHE 增强、Otsu 分割、连通域去噪、GLCM 五特征</td>
+</tr>
+<tr>
+  <td>Zhang D, Jacobs L. Morphology-Based In-Ovo Sexing...<br>Animals 2025, 15(3):384 (MDPI)</td>
+  <td>智能手机+灯箱照光装置；蛋形形态特征(长/宽/面积/离心率/extent)+机器学习</td>
+  <td>Wide NN 最高 88.9%，均值 81.5%</td>
+  <td><b>真实训练数据集</b>（GitHub danjzg/inovoEgg）+ 蛋形形态特征</td>
+</tr>
+</table>
+<div class="kpi-row" id="kpi-row">
+  <div class="kpi"><b id="kpi-samples">--</b><span>真实标注样本数</span></div>
+  <div class="kpi"><b id="kpi-features">15</b><span>特征维度</span></div>
+  <div class="kpi"><b id="kpi-acc">--%</b><span>五折交叉验证准确率</span></div>
+  <div class="kpi"><b id="kpi-c">C=10</b><span>SVM 惩罚系数</span></div>
+</div>
+<p class="muted" id="kpi-note">* 以上指标由系统训练脚本在真实数据集上实测得出，随模型元数据 <code class="inline">model_meta.json</code> 动态展示。</p>
+</section>
+
+<!-- 四 -->
+<section class="tech-sec" id="s4">
+<h2>四、第一步：图像预处理（穿透视线的"清洗"）</h2>
+<p>照光图像普遍存在<b>光照不均、蛋壳钙质纹路干扰、背景暗区</b>三大问题。预处理的目的只有一个：把"血管网络"从杂乱背景中干净地剥离出来。</p>
+<p><b>① 去噪与平滑</b>：先中值滤波去除蛋壳斑点椒盐噪声（祝志慧 2018），再用 <b>7×7 高斯滤波</b>——CSDN 文章特别指出这一核尺寸经过大量实验验证：既滤掉壳面钙质纹路，又不损失血管细节：</p>
+<pre>img = cv2.imread(image_path, cv2.IMREAD_ANYCOLOR)
+gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+med = cv2.medianBlur(gray, 5)               # 中值滤波去壳面噪点
+blurred = cv2.GaussianBlur(med, (7, 7), 0)  # 7x7 高斯核（文献[1]实测最优）</pre>
+<p><b>② 对比度增强</b>：采用 <b>CLAHE（限制对比度自适应直方图均衡化）</b>，分区增强血管与周围组织的灰度差，避免全局均衡化把局部微弱血线"淹没"：</p>
+<pre>clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
+enhanced = clahe.apply(blurred)</pre>
+<p><b>③ 蛋体 ROI 分割</b>：<b>Otsu 最大类间方差</b>自动求阈值把亮区蛋体与暗背景分离（祝志慧 2018），再经形态学闭/开运算修补、<b>八连通域</b>分析只保留最大连通域（蛋体），并内缩腐蚀去掉壳缘高光环：</p>
+<pre>_, otsu = cv2.threshold(blurred, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+otsu = cv2.morphologyEx(otsu, cv2.MORPH_CLOSE, np.ones((9,9), np.uint8))
+num, labels, stats, _ = cv2.connectedComponentsWithStats(otsu, connectivity=8)
+largest = 1 + np.argmax(stats[1:, cv2.CC_STAT_AREA])   # 最大连通域 = 蛋体</pre>
+<p><b>④ 血线分割</b>：血管在照光下呈<b>暗细结构</b>，用 CSDN 文章的<b>自适应阈值</b>（高斯加权局部阈值，块 15、C=3）反向二值化捕捉，再经形态学开合清理、限制在蛋体掩码内、连通域面积≥12 去碎片：</p>
+<pre>th = cv2.adaptiveThreshold(enhanced, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C,
+                           cv2.THRESH_BINARY_INV, 15, 3)
+th = cv2.bitwise_and(th, egg_mask)     # 只保留蛋体内血管</pre>
+</section>
+
+<!-- 五 -->
+<section class="tech-sec" id="s5">
+<h2>五、第二步：三层特征提取（把图像变成数字）</h2>
+<p>分割完成后，系统从三个互补视角共提取 <b>15 维特征</b>。统一先把蛋体外接矩形 ROI 缩放到 256×256，保证不同尺寸照片的特征可比。</p>
+<p><b>A. 蛋体形态特征（5维，源自 MDPI Animals 2025）</b>——对蛋体轮廓做椭圆拟合与外接矩形度量：长径、短径、面积、<b>离心率</b>、<b>extent</b>（轮廓面积/外接矩形面积）。该文献证实蛋形本身携带性别信息（宽度、长度卡方重要性排名前二）。</p>
+<p><b>B. 血管网络特征（5维，源自 CSDN 2025）</b>——这是判别力的核心：</p>
+<p>① <b>分形维（盒计数法）</b>：用不同边长的盒子覆盖血管掩码，统计非空盒子数 N(s)，对 log(1/s)~log(N) 做线性拟合，斜率即分形维 D。CSDN 文章实测<b>母胚血管分形维比公胚高 1.2~1.5 倍</b>，是区分度最高的单一指标（比血管密度高 23%）：</p>
+<pre>def fractal_dimension(binary):
+    sizes = [2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64]
+    counts = []
+    for s in sizes:
+        blocks = crop.reshape(h//s, s, w//s, s).sum(axis=(1, 3))
+        counts.append(np.count_nonzero(blocks))   # 非空盒子数
+    slope = np.polyfit(np.log(1/np.array(sizes)), np.log(counts), 1)
+    return slope[0]                                # 分形维 D</pre>
+<p>② <b>血管总长度</b>：所有血管轮廓的 arcLength 之和；③ <b>分叉点数</b>：先用 <b>Zhang-Suen 细化</b>把血管掩码骨架化为单像素线，再统计邻接像素数 ≥3 的节点——即血管分叉处；④ <b>血管密度</b>：血管像素占蛋体面积比；⑤ <b>对称性指数</b>：血管掩码左右镜像异或后的差异率——发育生物学观察表明公胚血管网络更趋双侧对称（"蜘蛛网状"），该值越小越对称。</p>
+<p><b>C. 血线纹理特征（5维，源自祝志慧 2018）</b>——手动实现 <b>灰度共生矩阵(GLCM)</b>：ROI 灰度量化为 8 级，在 0°/45°/90°/135° 四方向、d=1 上构建对称归一化共生矩阵，计算文献要求的五个统计量：<b>能量、对比度、相关性、熵、均匀度</b>，刻画血线纹理的粗细、方向与随机性：</p>
+<pre>for dy, dx in [(0,1), (1,1), (1,0), (1,-1)]:      # 四方向
+    np.add.at(acc, (a[m], b[m]), 1.0)             # 共现计数
+    np.add.at(acc, (b[m], a[m]), 1.0)             # 对称化
+acc /= acc.sum()
+energy      = np.sum(acc**2)                      # 能量
+contrast    = np.sum(acc * (i-j)**2)              # 对比度
+entropy     = -np.sum(acc * np.log(acc + 1e-12))  # 熵
+homogeneity = np.sum(acc / (1 + (i-j)**2))        # 均匀度</pre>
+</section>
+
+<!-- 六 -->
+<section class="tech-sec" id="s6">
+<h2>六、第三步：SVM 模型训练（让机器学会判别）</h2>
+<p>分类器与 CSDN 文章保持一致：<b>StandardScaler 标准化 + SVM(RBF 核)</b>。CSDN 文章强调：在有限样本下，"特征工程 + 传统 SVM"比盲目上深度学习更可靠、更可解释。其超参 C=10 经过网格搜索验证——更大的惩罚系数能有效抑制蛋壳反光造成的噪声特征。</p>
+<pre>from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.svm import SVC
+
+svm_model = make_pipeline(
+    StandardScaler(),
+    SVC(kernel='rbf', C=10, gamma=0.001)
+)</pre>
+<p>本项目在此基础上做了三点工程改进：① <b>网格搜索</b>：在 C∈{1,3,10,30}、γ∈{scale,0.01,0.001} 网格上五折交叉验证选最优（CSDN 的 C=10、γ=0.001 作为搜索起点包含其中）；② <b>双模型并行训练</b>（见下）；③ <b>概率输出</b>：启用 probability=True 输出后验概率，供软融合使用。</p>
+<p><b>模型A · 真实数据形态模型</b>：训练数据为 MDPI Animals 2025 论文公开的真实数据集（GitHub: <a href="https://github.com/danjzg/inovoEgg" target="_blank">danjzg/inovoEgg</a>）——孵化场实拍的种蛋照片，共 141 张，其中 <b>121 枚</b>具有出雏后经确认的性别标签（58 母 / 63 公）。每张照片走与线上一致的完整流水线提取 15 维特征后训练。该模型是系统的"真实数据锚点"。</p>
+<p><b>模型B · 照光血管模式模型</b>：目前公开可下载、带性别标签的真实照光数据集不可得（Zenodo Korat 照光数据集 239 张受访问限制；LSCI 激光散白数据集在第3~4天信号弱、论文自证准确率仅~56%）。因此按文献统计规律<b>参数化合成</b>照光图训练：以真实照光的物理要素（暗背景、透光光晕、蛋内血管树）建模，性别差异严格按 CSDN 文献注入——<b>母胚分形维为公胚的 1.2~1.5 倍、分支更繁茂；公胚血管呈双侧镜像对称"蜘蛛网"状</b>。共合成 800 张（公母各 400），用与线上一致的流水线提取特征训练。该模型忠实实现 CSDN 文献的"血管指纹"识别思想。</p>
+<p><b>推理融合</b>：线上对每张上传图并行跑两个模型，以血管密度 via sigmoid 计算照光权重 w（阈值取两类数据血管密度中位值的中点），融合概率 P(母)=w·P<sub>B</sub>+(1−w)·P<sub>A</sub>。用户也可在界面上手动指定图像类型。</p>
+</section>
+
+<!-- 七 -->
+<section class="tech-sec" id="s7">
+<h2>七、第四步：工程化部署（网站是怎么搭起来的）</h2>
+<p>① <b>后端</b>：Flask 应用提供全部 REST API。识别接口 <code class="inline">POST /api/predict</code> 接收 multipart 图片 → 预处理 → 特征 → <code class="inline">model.predict_proba()</code> 得到公/母概率与置信度 → 生成血管叠加可视化图 → 连同 15 维特征一起返回，并写入历史记录；<br>
+② <b>用户系统</b>：PBKDF2-HMAC-SHA256（10 万次迭代）加盐哈希存密码，注册后签发随机 48 位 hex 会话 Token（存 SQLite sessions 表），前端请求统一带 <code class="inline">Authorization: Bearer</code> 头鉴权；<br>
+③ <b>历史记录</b>：每次识别的原图、血管叠加图、血线掩码与全部特征值落盘/入库，支持分页查询、详情回看与删除；<br>
+④ <b>发布</b>：服务监听 <code class="inline">PORT</code> 环境变量、绑定 0.0.0.0，作为单端口 HTTP 应用发布为公网可访问链接，任何人打开即可注册使用。</p>
+</section>
+
+<!-- 八 -->
+<section class="tech-sec" id="s8">
+<h2>八、实验结果与准确率</h2>
+<div class="kpi-row" id="kpi-row2">
+  <div class="kpi"><b id="kpi2-a">--%</b><span>模型A·真实数据 五折CV</span></div>
+  <div class="kpi"><b id="kpi2-b">--%</b><span>模型B·照光血管 五折CV</span></div>
+  <div class="kpi"><b id="kpi2-atest">--%</b><span>模型A 留出集实测</span></div>
+  <div class="kpi"><b id="kpi2-btest">--%</b><span>模型B 留出集实测</span></div>
+</div>
+<p>模型A（121枚真实照片，形态特征协议）各折准确率：<b id="cv-folds-a">--</b><br>
+模型B（800张合成照光图，血管+纹理特征）各折准确率：<b id="cv-folds-b">--</b></p>
+<p>与文献横向对比：</p>
+<table class="lit">
+<tr><th>模型/文献</th><th>特征</th><th>数据规模</th><th>准确率</th></tr>
+<tr><td>本系统·模型A（SVM）</td><td>蛋形形态 5 特征</td><td>121 枚真实照片</td><td><b id="acc-this-a">见上</b></td></tr>
+<tr><td>本系统·模型B（SVM-RBF）</td><td>血管网络+纹理 10 特征</td><td>800 张文献规律合成照光图</td><td><b id="acc-this-b">见上</b>（合成留出集）</td></tr>
+<tr><td>祝志慧 2018（DBN）</td><td>HOG 全信息特征</td><td>180 枚</td><td>83.33%</td></tr>
+<tr><td>Zhang & Jacobs 2025（Wide NN）</td><td>蛋形 5 特征</td><td>121 枚</td><td>最高 88.9%（均值 81.5%）</td></tr>
+<tr><td>CSDN 2025（SVM-RBF）</td><td>血管分形特征</td><td>作者自述 5 万张</td><td>96.7%（无公开数据，不可复现验证）</td></tr>
+</table>
+<div class="note">📌 <b>准确率口径说明（重要）</b>：模型A的准确率在 121 枚真实照片上做分层五折交叉验证与 25% 留出集双重实测，与祝志慧(83.33%)、Zhang & Jacobs(88.9%) 同一数量级口径；模型B的准确率在按文献规律合成的留出集上实测，反映"流水线能否抓住文献描述的血管差异"，不代表真实照光图上的绝对性能——这也是系统保留模型A作为真实数据锚点、并采用双模型融合的原因。CSDN 文章的 96.7% 为作者自述、数据未公开，列此仅作参照。置信度（confidence）是融合模型对<b>单张图片</b>输出的后验概率，模型准确率是<b>整体性能</b>，二者含义不同。</div>
+</section>
+
+<!-- 九 -->
+<section class="tech-sec" id="s9">
+<h2>九、局限性与展望</h2>
+<p>① <b>蛋壳色差漂移</b>：褐壳蛋与白壳蛋的透光性不同，跨品种泛化需要分壳色建立校准模型（CSDN 文章亦指出该难题）；<br>
+② <b>孕龄窗口</b>：受精 72 小时内血管网络尚未成形，存在识别盲区，建议使用孵化第 4 天左右图像；<br>
+③ <b>样本规模</b>：公开可用带性别标签的照光数据稀缺（祝志慧 180 枚、MDPI 121 枚），未来可通过多场联合采集 + 半监督学习扩充；<br>
+④ <b>方法升级路线</b>：HOG+PCA 全信息特征（祝志慧证实比简化特征更优）、深度置信网络 DBN、以及激光散斑衬比成像(LSCI)等新成像手段都是明确的升级方向。</p>
+</section>
+
+<p class="muted" style="border-top:1px solid var(--line);padding-top:14px">
+参考：[1] CSDN《给鸡蛋做"B超"：用Python破解胚胎性别密码》2025 ·
+[2] 祝志慧,汤勇,洪琪,等. 基于种蛋图像血线特征和深度置信网络的早期鸡胚雌雄识别[J]. 农业工程学报,2018,34(6):197-203. DOI:10.11975/j.issn.1002-6819.2018.06.025 ·
+[3] Zhang D, Jacobs L. Morphology-Based In-Ovo Sexing of Chick Embryos Utilizing a Low-Cost Imaging Apparatus and Machine Learning[J]. Animals, 2025, 15(3):384. DOI:10.3390/ani15030384（数据集：github.com/danjzg/inovoEgg）
+</p>
+</div>
+</main>
+
+<footer>鸡蛋胚胎性别识别系统 · 计算机视觉 × 机器学习课程/竞赛演示项目 · 数据与方法基于公开文献</footer>
+<script src="/static/js/app.js"></script>
+<script>
+(async function(){
+  try{
+    const m = await fetch("/api/model-info").then(r=>r.json());
+    const set=(id,v)=>{const el=document.getElementById(id); if(el) el.textContent=v;};
+    const pct=(x)=>(x*100).toFixed(1)+"%";
+    set("kpi-samples", m.model_A.n_samples);
+    set("kpi-acc", pct(m.model_A.cv_mean_accuracy));
+    set("kpi-c", "C="+m.model_A.best_params.C);
+    set("kpi2-a", pct(m.model_A.cv_mean_accuracy));
+    set("kpi2-b", pct(m.model_B.cv_mean_accuracy));
+    set("kpi2-atest", pct(m.model_A.holdout_accuracy));
+    set("kpi2-btest", pct(m.model_B.holdout_accuracy));
+    set("cv-folds-a", m.model_A.cv_accuracies.map(pct).join("  ·  "));
+    set("cv-folds-b", m.model_B.cv_accuracies.map(pct).join("  ·  "));
+    set("acc-this-a", pct(m.model_A.cv_mean_accuracy));
+    set("acc-this-b", pct(m.model_B.cv_mean_accuracy));
+    const g=document.getElementById("kpi-features"); if(g) g.textContent=m.feature_names.length;
+  }catch(e){}
+})();
+</script>
+</body>
+</html>

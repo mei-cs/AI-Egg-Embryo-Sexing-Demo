@@ -1,0 +1,84 @@
+{
+  "feature_names": [
+    "egg_length",
+    "egg_width",
+    "egg_area",
+    "eccentricity",
+    "extent",
+    "fractal_dim",
+    "vessel_total_length",
+    "branch_points",
+    "vessel_density",
+    "symmetry_index",
+    "glcm_energy",
+    "glcm_contrast",
+    "glcm_correlation",
+    "glcm_entropy",
+    "glcm_homogeneity"
+  ],
+  "model_A": {
+    "name": "真实数据形态模型 (随机森林)",
+    "dataset": "MDPI Animals 2025,15(3):384 公开数据集 (github.com/danjzg/inovoEgg)",
+    "features": "形态+血管+纹理 15 维（经CV模型选择）",
+    "n_samples": 121,
+    "n_female": 58,
+    "n_male": 63,
+    "best_params": {
+      "family": "随机森林"
+    },
+    "cv_accuracies": [
+      0.56,
+      0.6667,
+      0.5417,
+      0.625,
+      0.625
+    ],
+    "cv_mean_accuracy": 0.6037,
+    "cv_std": 0.0461,
+    "holdout_accuracy": 0.6129
+  },
+  "model_B": {
+    "name": "照光血管模式模型 (SVM-RBF)",
+    "dataset": "按CSDN文献统计规律参数化合成的照光图 (800张)",
+    "features": "血管网络5维 + 血线纹理5维",
+    "n_samples": 800,
+    "n_female": 400,
+    "n_male": 400,
+    "best_params": {
+      "C": 10,
+      "gamma": "scale",
+      "kernel": "rbf",
+      "feature_idx": [
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14
+      ]
+    },
+    "cv_accuracies": [
+      0.9125,
+      0.925,
+      0.9062,
+      0.9,
+      0.9375
+    ],
+    "cv_mean_accuracy": 0.9163,
+    "cv_std": 0.0135,
+    "holdout_accuracy": 0.93
+  },
+  "routing": {
+    "feature": "vessel_density",
+    "threshold": 0.0483,
+    "rule": "血管密度 > 阈值 → 判定为照光图 → 模型B；否则 → 模型A"
+  },
+  "label_map": {
+    "1": "F 母胚",
+    "0": "M 公胚"
+  }
+}
