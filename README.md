@@ -1,4 +1,4 @@
-# 鸡蛋胚胎性别识别系统（AI Egg Embryo Sexing Demo）
+<img width="1920" height="1140" alt="image" src="https://github.com/user-attachments/assets/c82b9214-c6d5-480c-9bbb-f09b3781c40d" />鸡蛋胚胎性别识别系统（AI Egg Embryo Sexing Demo）
 
 [![Python](https://img.shields.io/badge/Python-3.10+-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Flask](https://img.shields.io/badge/Flask-3.x-000000?logo=flask&logoColor=white)](https://flask.palletsprojects.com/)
@@ -9,7 +9,8 @@
 > **项目定位**：AI 应用概念验证（PoC）与全栈工程实践——价值在于**从想法到上线的完整交付链路**，识别结果仅供演示，不作为真实鉴定结论。
 
 基于照蛋图像（透光检测）的种蛋胚胎性别识别 Web 系统：**上传暗光透光照蛋图 → 图像分割与特征提取 → 双模型软融合预测 → 可视化结果与历史管理**。
-![Uploading image.png…]()
+
+
 
 ---
 
